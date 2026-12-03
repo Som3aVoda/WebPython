@@ -309,6 +309,8 @@ def home():
 # -------------------------
 
 @app.route('/search')
+
+@app.route('/search')
 def search():
     query = request.args.get('q', '').strip()
     selected_category = request.args.get('category', '').strip()
@@ -334,17 +336,11 @@ def search():
         key=str.casefold
     )
 
-    movies = [
-        movie for movie in all_movies
-        if movie_matches_query(movie, query)
-        and (
-            not selected_category
-            or selected_category.casefold() in {
-                category.casefold()
-                for category in movie_categories(movie)
-            }
-        )
-    ]
+    movies = catalog_movies(
+        all_movies,
+        query=query,
+        category=selected_category
+    )
 
     return render_template(
         'search.html',
@@ -354,8 +350,6 @@ def search():
         selected_category=selected_category,
         api_offline=False
     )
-
-
 # -------------------------
 # MOVIE DETAILS
 # -------------------------
