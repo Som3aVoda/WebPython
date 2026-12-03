@@ -2224,4 +2224,106 @@ kbd {
         font-size: 12px;
     }
 }
+    
+/* TVhome episode layout */
+.episode-list {
+    display: flex !important;
+    flex-direction: column !important;
+    gap: 14px !important;
+    width: 100%;
+}
+
+.episode-item {
+    display: flex !important;
+    flex-direction: row !important;
+    align-items: center !important;
+    gap: 16px !important;
+    width: 100% !important;
+    min-height: 120px;
+    padding: 12px !important;
+    box-sizing: border-box;
+    border: 1px solid rgba(180,120,255,.2);
+    border-radius: 14px;
+    background: linear-gradient(110deg,#251832,#130e1d);
+    color: white;
+    text-decoration: none;
+    transition: .25s ease;
+}
+
+.episode-item:hover {
+    border-color: #a66aff;
+    transform: translateY(-2px);
+}
+
+.episode-poster {
+    width: 180px !important;
+    height: 105px !important;
+    min-width: 180px !important;
+    flex: 0 0 180px !important;
+    overflow: hidden;
+    border-radius: 10px;
+}
+
+.episode-poster img {
+    width: 100% !important;
+    height: 100% !important;
+    object-fit: cover !important;
+}
+
+.episode-info {
+    flex: 1;
+    min-width: 0;
+}
+
+.episode-info h3 {
+    margin: 7px 0;
+    font-size: 17px;
+}
+
+.episode-info p {
+    color: #aaa;
+    font-size: 13px;
+}
+
+.episode-play {
+    display: flex !important;
+    align-items: center;
+    justify-content: center;
+    width: 44px !important;
+    height: 44px !important;
+    min-width: 44px;
+    border-radius: 50%;
+    background: #9255d8;
+    color: white;
+}
+
+@media(max-width:600px) {
+    .episode-item {
+        gap: 10px !important;
+        min-height: 85px;
+        padding: 9px !important;
+    }
+
+    .episode-poster {
+        width: 110px !important;
+        height: 72px !important;
+        min-width: 110px !important;
+        flex-basis: 110px !important;
+    }
+
+    .episode-info h3 {
+        font-size: 14px;
+    }
+
+    .episode-info p {
+        display: none;
+    }
+
+    .episode-play {
+        width: 34px !important;
+        height: 34px !important;
+        min-width: 34px;
+    }
+}
+
 }
