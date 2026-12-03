@@ -205,10 +205,12 @@ def inject_globals():
 # -------------------------
 
 @app.route('/')
-def home():
-    movies = get_movies()
 
-    if movies is None:
+@app.route('/')
+def home():
+    all_movies = get_movies()
+
+    if all_movies is None:
         return render_template(
             'home.html',
             movies=[],
@@ -217,12 +219,15 @@ def home():
             api_offline=True
         ), 503
 
-    movies = sorted(
-        movies,
+    all_movies = sorted(
+        all_movies,
         key=lambda m: int(m.get('id', 0))
         if str(m.get('id', '')).isdigit() else 0,
         reverse=True
     )
+
+    # Show only one representative card for each series
+    movies = catalog_movies(all_movies)
 
     featured = movies[:5]
 
@@ -238,8 +243,6 @@ def home():
         series=series,
         api_offline=False
     )
-
-
 # -------------------------
 # SEARCH
 # -------------------------
