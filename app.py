@@ -176,8 +176,69 @@ def related_movies(movie, all_movies):
             related.append(candidate)
 
     return related
+    
+def is_episode(movie):
+    media_type = str(movie.get('media_type') or '').casefold()
+
+    return (
+        media_type == 'episode'
+        or bool(movie.get('season_number'))
+        or bool(movie.get('episode_number'))
+    )
 
 
+def episode_sort_key(movie):
+    def number(value):
+        try:
+            return int(value or 0)
+        except (TypeError, ValueError):
+            return 0
+
+    return (
+        number(movie.get('season_number')),
+        number(movie.get('episode_number')),
+        str(movie.get('id', ''))
+    )
+
+
+def catalog_movies(all_movies, query='', category=''):
+    groups = {}
+    individual = []
+
+    def matches(movie):
+        return (
+            movie_matches_query(movie, query)
+            and (
+                not category
+                or category.casefold() in {
+                    item.casefold()
+                    for item in movie_categories(movie)
+                }
+            )
+        )
+
+    for movie in all_movies:
+        if is_episode(movie):
+            key = group_key(movie) or str(
+                movie.get('title') or ''
+            ).strip().casefold()
+
+            if key:
+                groups.setdefault(key.casefold(), []).append(movie)
+            elif matches(movie):
+                individual.append(movie)
+        elif matches(movie):
+            individual.append(movie)
+
+    results = list(individual)
+
+    for episodes in groups.values():
+        episodes.sort(key=episode_sort_key)
+
+        if any(matches(episode) for episode in episodes):
+            results.append(episodes[0])
+
+    return results
 # -------------------------
 # ADMIN SECURITY
 # -------------------------
