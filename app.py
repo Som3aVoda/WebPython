@@ -354,6 +354,7 @@ def search():
 # MOVIE DETAILS
 # -------------------------
 
+
 @app.route('/movie/<movie_id>')
 def movie_detail(movie_id):
     movies = get_movies()
@@ -372,15 +373,54 @@ def movie_detail(movie_id):
     if not movie:
         abort(404)
 
+    # Episode links use ?play=1 to open the actual player.
+    play_episode = request.args.get('play') == '1'
+
+    # If this is an episode and the user did not request playback,
+    # display the series episode list instead.
+    if is_episode(movie) and not play_episode:
+        target_key = str(
+            group_key(movie) or movie.get('title') or ''
+        ).strip().casefold()
+
+        episodes = []
+
+        for item in movies:
+            if not is_episode(item):
+                continue
+
+            item_key = str(
+                group_key(item) or item.get('title') or ''
+            ).strip().casefold()
+
+            if item_key == target_key:
+                episodes.append(item)
+
+        episodes.sort(key=episode_sort_key)
+
+        episodes_by_season = {}
+
+        for episode in episodes:
+            season = str(episode.get('season_number') or 1)
+            episodes_by_season.setdefault(season, []).append(episode)
+
+        return render_template(
+            'movie.html',
+            movie=movie,
+            related=[],
+            episodes_by_season=episodes_by_season,
+            series_page=True
+        )
+
     related = related_movies(movie, movies)
 
     return render_template(
         'movie.html',
         movie=movie,
-        related=related
+        related=related,
+        episodes_by_season={},
+        series_page=False
     )
-
-
 # -------------------------
 # COLLECTIONS
 # -------------------------
