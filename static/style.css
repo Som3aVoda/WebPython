@@ -2084,146 +2084,105 @@ kbd {
    TVHOME - SERIES EPISODE DESIGN
 ================================= */
 
+
+/* TVhome episode gallery */
 .episode-list {
-    display: flex !important;
-    flex-direction: column !important;
-    gap: 16px !important;
+    display: grid !important;
+    grid-template-columns: repeat(4, minmax(0, 1fr)) !important;
+    gap: 22px !important;
     width: 100%;
 }
 
-.episode-list .episode-item {
+.episode-item {
     display: flex !important;
-    flex-direction: row !important;
-    align-items: center !important;
-    gap: 20px !important;
-    width: 100% !important;
-    min-height: 125px;
-    padding: 14px !important;
-    box-sizing: border-box;
-    overflow: hidden;
-    border: 1px solid rgba(185, 130, 255, 0.13);
-    border-radius: 16px;
-    background: linear-gradient(
-        110deg,
-        rgba(37, 24, 53, 0.95),
-        rgba(19, 14, 29, 0.95)
-    );
-    color: #fff;
+    flex-direction: column !important;
+    align-items: stretch !important;
+    min-width: 0;
+    padding: 10px !important;
+    gap: 10px !important;
+    border: 1px solid rgba(180,120,255,.15);
+    border-radius: 14px;
+    background: #171020;
+    color: white;
     text-decoration: none;
     transition: .25s ease;
 }
 
-.episode-list .episode-item:hover {
-    transform: translateY(-3px);
-    border-color: rgba(177, 112, 255, 0.65);
-    background: linear-gradient(
-        110deg,
-        rgba(53, 32, 75, 0.98),
-        rgba(27, 18, 42, 0.98)
-    );
-    box-shadow: 0 10px 30px rgba(0, 0, 0, 0.25);
+.episode-item:hover {
+    transform: translateY(-5px);
+    border-color: #a66aff;
+    background: #251832;
 }
 
-.episode-list .episode-poster {
-    width: 190px !important;
-    height: 108px !important;
-    min-width: 190px !important;
-    flex: 0 0 190px !important;
+.episode-poster {
+    width: 100% !important;
+    min-width: 0 !important;
+    height: auto !important;
+    aspect-ratio: 2 / 3;
+    flex: none !important;
     overflow: hidden;
-    border-radius: 11px;
-    background: #21182d;
+    border-radius: 9px;
 }
 
-.episode-list .episode-poster img {
+.episode-poster img {
     display: block;
     width: 100% !important;
     height: 100% !important;
     object-fit: cover !important;
-    border-radius: 11px;
 }
 
-.episode-list .episode-info {
-    flex: 1 1 auto !important;
+.episode-info {
+    width: 100%;
     min-width: 0;
 }
 
-.episode-list .episode-info .eyebrow {
-    color: #bd91ff;
-    font-size: 11px;
-    font-weight: 800;
-    letter-spacing: 2px;
+.episode-info h3 {
+    margin: 5px 0;
+    font-size: 14px;
 }
 
-.episode-list .episode-info h3 {
-    margin: 7px 0;
-    color: #fff;
-    font-size: 17px;
-    font-weight: 700;
+.episode-info p {
+    font-size: 12px;
+    color: #aaa;
 }
 
-.episode-list .episode-info p {
-    margin: 0;
-    color: #aaa1b7;
-    font-size: 13px;
-    line-height: 1.5;
-}
-
-.episode-list .episode-play {
+.episode-play {
     display: flex !important;
     align-items: center;
     justify-content: center;
-    width: 46px !important;
-    height: 46px !important;
-    min-width: 46px;
-    flex: 0 0 46px;
+    width: 36px !important;
+    height: 36px !important;
+    min-width: 36px;
     border-radius: 50%;
     background: #9255d8;
     color: white;
-    font-size: 16px;
-    transition: .25s ease;
 }
 
-.episode-list .episode-item:hover .episode-play {
-    background: #b47aff;
-    transform: scale(1.1);
+@media (max-width: 900px) {
+    .episode-list {
+        grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+    }
 }
 
-/* Mobile */
 @media (max-width: 600px) {
     .episode-list {
-        gap: 11px !important;
-    }
-
-    .episode-list .episode-item {
+        grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
         gap: 12px !important;
-        min-height: 90px;
-        padding: 9px !important;
     }
 
-    .episode-list .episode-poster {
-        width: 115px !important;
-        height: 75px !important;
-        min-width: 115px !important;
-        flex-basis: 115px !important;
+    .episode-item {
+        padding: 7px !important;
     }
 
-    .episode-list .episode-info h3 {
-        font-size: 14px;
-        margin: 5px 0;
-    }
-
-    .episode-list .episode-info p {
-        display: none;
-    }
-
-    .episode-list .episode-play {
-        width: 34px !important;
-        height: 34px !important;
-        min-width: 34px;
-        flex-basis: 34px;
+    .episode-info h3 {
         font-size: 12px;
     }
+
+    .episode-info p {
+        display: none;
+    }
 }
+
     
 /* TVhome episode layout */
 .episode-list {
