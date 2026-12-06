@@ -31,7 +31,9 @@ app.secret_key = os.environ.get(
 app.config.update(
     SESSION_COOKIE_HTTPONLY=True,
     SESSION_COOKIE_SAMESITE='Lax',
-    SESSION_COOKIE_SECURE=os.environ.get('COOKIE_SECURE', 'true').lower() == 'true'
+    SESSION_COOKIE_SECURE=os.environ.get(
+        'COOKIE_SECURE', 'true'
+    ).lower() == 'true'
 )
 
 API_BASE_URL = os.environ.get(
@@ -123,11 +125,9 @@ def movie_categories(movie):
         value = movie.get(field)
 
         if isinstance(value, list):
-
             values.extend(value)
 
         elif isinstance(value, str):
-
             values.extend(
                 value.replace('|', ',')
                 .replace('/', ',')
@@ -259,6 +259,53 @@ def episode_sort_key(movie):
     )
 
 
+def get_series_episodes(movie, all_movies):
+
+    target_key = str(
+        group_key(movie) or movie.get('title') or ''
+    ).strip().casefold()
+
+    episodes = []
+
+    for item in all_movies:
+
+        if not is_episode(item):
+            continue
+
+        item_key = str(
+            group_key(item) or item.get('title') or ''
+        ).strip().casefold()
+
+        if item_key == target_key:
+            episodes.append(item)
+
+    episodes.sort(key=episode_sort_key)
+
+    episodes_by_season = {}
+
+    for episode in episodes:
+
+        season = str(
+            episode.get('season_number') or 1
+        )
+
+        episodes_by_season.setdefault(
+            season, []
+        ).append(episode)
+
+    return dict(
+        sorted(
+            episodes_by_season.items(),
+            key=lambda pair: (
+                int(pair[0])
+                if pair[0].isdigit()
+                else 0,
+                pair[0]
+            )
+        )
+    )
+
+
 def catalog_movies(all_movies, query='', category=''):
 
     groups = {}
@@ -288,8 +335,7 @@ def catalog_movies(all_movies, query='', category=''):
             if key:
 
                 groups.setdefault(
-                    key.casefold(),
-                    []
+                    key.casefold(), []
                 ).append(movie)
 
             elif matches(movie):
@@ -307,7 +353,6 @@ def catalog_movies(all_movies, query='', category=''):
         episodes.sort(key=episode_sort_key)
 
         if any(matches(episode) for episode in episodes):
-
             results.append(episodes[0])
 
     return results
@@ -340,7 +385,8 @@ def admin_required(view):
 def inject_globals():
 
     return {
-        'site_name': 'TVHOME'
+        'site_name': 'TVHOME',
+        'is_episode': is_episode
     }
 
 
@@ -378,8 +424,7 @@ def home():
     featured = movies[:5]
 
     series = [
-        movie
-        for movie in movies
+        movie for movie in movies
         if is_series(movie)
     ]
 
@@ -402,8 +447,7 @@ def search():
     query = request.args.get('q', '').strip()
 
     selected_category = request.args.get(
-        'category',
-        ''
+        'category', ''
     ).strip()
 
     all_movies = get_movies()
@@ -471,76 +515,18 @@ def movie_detail(movie_id):
     if not movie:
         abort(404)
 
-    play_episode = (
-        request.args.get('play') == '1'
+    play_episode = request.args.get('play') == '1'
+
+    # Build the episode list for both the series page
+    # and the individual episode player page.
+
+    episodes_by_season = get_series_episodes(
+        movie,
+        movies
     )
 
-    # Display the series episode list.
-    # Playback is opened only when ?play=1 is requested.
-
+    # An episode without play=1 opens the episode collection.
     if is_episode(movie) and not play_episode:
-
-        target_key = str(
-            group_key(movie)
-            or movie.get('title')
-            or ''
-        ).strip().casefold()
-
-        episodes = []
-
-        for item in movies:
-
-            if not is_episode(item):
-                continue
-
-            item_key = str(
-                group_key(item)
-                or item.get('title')
-                or ''
-            ).strip().casefold()
-
-            if item_key == target_key:
-
-                episodes.append(item)
-
-        episodes.sort(
-            key=episode_sort_key
-        )
-
-        episodes_by_season = {}
-
-        for episode in episodes:
-
-            season = str(
-                episode.get('season_number') or 1
-            )
-
-            episodes_by_season.setdefault(
-                season,
-                []
-            ).append(episode)
-
-        # Sort seasons numerically.
-
-        episodes_by_season = dict(
-            sorted(
-                episodes_by_season.items(),
-                key=lambda pair: (
-                    int(pair[0])
-                    if str(pair[0]).isdigit()
-                    else 0,
-                    str(pair[0])
-                )
-            )
-        )
-
-        # Sort episodes within each season.
-
-        for season_episodes in episodes_by_season.values():
-
-            season_episodes.sort(
-                key=episode_sort_key
-            )
 
         return render_template(
             'movie.html',
@@ -550,16 +536,20 @@ def movie_detail(movie_id):
             series_page=True
         )
 
-    related = related_movies(
-        movie,
-        movies
+    # An episode with play=1 opens its player directly.
+    # The episode collection remains available below it.
+
+    related = (
+        []
+        if is_episode(movie)
+        else related_movies(movie, movies)
     )
 
     return render_template(
         'movie.html',
         movie=movie,
         related=related,
-        episodes_by_season={},
+        episodes_by_season=episodes_by_season,
         series_page=False
     )
 
@@ -592,10 +582,7 @@ def collection(collection_id):
 
         members = [
             selected
-        ] + related_movies(
-            selected,
-            movies
-        )
+        ] + related_movies(selected, movies)
 
         title = (
             selected.get('franchise_id')
@@ -629,9 +616,7 @@ def collection(collection_id):
 
             members.append(movie)
 
-            ids.add(
-                str(movie.get('id'))
-            )
+            ids.add(str(movie.get('id')))
 
     return render_template(
         'collection.html',
@@ -678,9 +663,7 @@ def admin_login():
             'error'
         )
 
-    return render_template(
-        'admin_login.html'
-    )
+    return render_template('admin_login.html')
 
 
 @app.route('/admin/logout')
@@ -693,9 +676,7 @@ def admin_logout():
         'success'
     )
 
-    return redirect(
-        url_for('home')
-    )
+    return redirect(url_for('home'))
 
 
 # =========================================================
@@ -735,20 +716,12 @@ def form_payload():
         if value
     ]
 
-    server_names = request.form.getlist(
-        'server_names'
-    )
-
-    server_urls = request.form.getlist(
-        'server_urls'
-    )
+    server_names = request.form.getlist('server_names')
+    server_urls = request.form.getlist('server_urls')
 
     servers = []
 
-    for name, url in zip(
-        server_names,
-        server_urls
-    ):
+    for name, url in zip(server_names, server_urls):
 
         name = name.strip()
         url = url.strip()
@@ -762,31 +735,18 @@ def form_payload():
 
     return {
         'title': request.form.get('title', '').strip(),
-
         'img': request.form.get('img', '').strip(),
-
         'desc': request.form.get('desc', '').strip(),
-
         'cast': request.form.get('cast', '').strip(),
-
         'url': servers[0]['url'] if servers else '',
-
         'servers': servers,
-
         'type': request.form.get('type', '').strip(),
-
         'media_type': request.form.get('media_type', '').strip(),
-
         'rel': request.form.get('rel', '').strip(),
-
         'franchise_id': request.form.get('franchise_id', '').strip(),
-
         'release_year': request.form.get('release_year', '').strip(),
-
         'season_number': request.form.get('season_number', '').strip(),
-
         'episode_number': request.form.get('episode_number', '').strip(),
-
         'related_ids': related_ids
     }
 
@@ -819,9 +779,7 @@ def admin_new_movie():
                 'success'
             )
 
-            return redirect(
-                url_for('admin_dashboard')
-            )
+            return redirect(url_for('admin_dashboard'))
 
         except (
             requests.RequestException,
@@ -829,11 +787,7 @@ def admin_new_movie():
             ValueError
         ) as exc:
 
-            response = getattr(
-                exc,
-                'response',
-                None
-            )
+            response = getattr(exc, 'response', None)
 
             flash(
                 f'Could not add title: '
@@ -886,9 +840,7 @@ def admin_edit_movie(movie_id):
                 'success'
             )
 
-            return redirect(
-                url_for('admin_dashboard')
-            )
+            return redirect(url_for('admin_dashboard'))
 
         except (
             requests.RequestException,
@@ -896,11 +848,7 @@ def admin_edit_movie(movie_id):
             ValueError
         ) as exc:
 
-            response = getattr(
-                exc,
-                'response',
-                None
-            )
+            response = getattr(exc, 'response', None)
 
             flash(
                 f'Could not save changes: '
@@ -937,9 +885,7 @@ def admin_bulk_delete():
             'error'
         )
 
-        return redirect(
-            url_for('admin_dashboard')
-        )
+        return redirect(url_for('admin_dashboard'))
 
     movies = get_movies()
 
@@ -950,9 +896,7 @@ def admin_bulk_delete():
             'error'
         )
 
-        return redirect(
-            url_for('admin_dashboard')
-        )
+        return redirect(url_for('admin_dashboard'))
 
     existing_ids = {
         str(movie.get('id'))
@@ -1023,9 +967,7 @@ def admin_bulk_delete():
             'error'
         )
 
-    return redirect(
-        url_for('admin_dashboard')
-    )
+    return redirect(url_for('admin_dashboard'))
 
 
 # =========================================================
@@ -1054,11 +996,7 @@ def admin_delete_movie(movie_id):
         RuntimeError
     ) as exc:
 
-        response = getattr(
-            exc,
-            'response',
-            None
-        )
+        response = getattr(exc, 'response', None)
 
         flash(
             f'Could not delete title: '
@@ -1066,9 +1004,7 @@ def admin_delete_movie(movie_id):
             'error'
         )
 
-    return redirect(
-        url_for('admin_dashboard')
-    )
+    return redirect(url_for('admin_dashboard'))
 
 
 # =========================================================
