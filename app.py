@@ -378,13 +378,12 @@ def movie_detail(movie_id):
 
     # If this is an episode and the user did not request playback,
     # display the series episode list instead.
-    if is_episode(movie) and not play_episode:
+     if is_episode(movie) and not play_episode:
         target_key = str(
             group_key(movie) or movie.get('title') or ''
         ).strip().casefold()
 
         episodes = []
-
         for item in movies:
             if not is_episode(item):
                 continue
@@ -399,10 +398,22 @@ def movie_detail(movie_id):
         episodes.sort(key=episode_sort_key)
 
         episodes_by_season = {}
-
         for episode in episodes:
             season = str(episode.get('season_number') or 1)
             episodes_by_season.setdefault(season, []).append(episode)
+
+        # Sort season labels numerically (Season 2 before Season 10).
+        episodes_by_season = dict(sorted(
+            episodes_by_season.items(),
+            key=lambda pair: (
+                int(pair[0]) if str(pair[0]).isdigit() else 0,
+                str(pair[0])
+            )
+        ))
+
+        # Keep every season's episodes in episode-number order.
+        for season_episodes in episodes_by_season.values():
+            season_episodes.sort(key=episode_sort_key)
 
         return render_template(
             'movie.html',
@@ -411,7 +422,6 @@ def movie_detail(movie_id):
             episodes_by_season=episodes_by_season,
             series_page=True
         )
-
     related = related_movies(movie, movies)
 
     return render_template(
