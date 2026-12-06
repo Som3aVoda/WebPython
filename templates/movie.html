@@ -23,10 +23,12 @@
   <div class="detail-copy">
     <span class="eyebrow">TV SERIES</span>
     <h1>{{ movie.title }}</h1>
+
     <div class="detail-meta">
       <span>{{ episodes_by_season|length }} Season(s)</span>
       <span>{{ episodes_by_season.values()|map('length')|sum }} Episodes</span>
     </div>
+
     <p class="detail-description">
       {{ movie.desc or 'Choose an episode below to start watching.' }}
     </p>
@@ -142,7 +144,9 @@
 
     <div class="video-player-container">
       <video id="tvhome-video-player" controls playsinline preload="metadata" hidden></video>
-      <iframe id="video-player" src="about:blank"
+
+      <iframe id="video-player"
+        src="about:blank"
         title="{{ movie.title }} video player"
         allowfullscreen
         allow="autoplay; encrypted-media; picture-in-picture"
@@ -157,13 +161,67 @@
   {% endif %}
 </section>
 
+{% if is_episode(movie) and episodes_by_season %}
+<section class="library-section related-section">
+  <div class="section-heading">
+    <div>
+      <span class="eyebrow">CONTINUE WATCHING</span>
+      <h2>Episodes<span class="accent-dot">.</span></h2>
+    </div>
+    <span>{{ episodes_by_season.values()|map('length')|sum }} Episodes</span>
+  </div>
+
+  {% for season, episodes in episodes_by_season.items() %}
+  <div class="episode-season">
+    <h3>Season {{ season }}</h3>
+
+    <div class="episode-list">
+      {% for episode in episodes %}
+      <a class="episode-item {% if episode.id|string == movie.id|string %}current-episode{% endif %}"
+         href="{{ url_for('movie_detail', movie_id=episode.id, play=1) }}">
+
+        <div class="episode-poster">
+          {% if episode.img %}
+            <img src="{{ episode.img }}" alt="{{ episode.title }}">
+          {% else %}
+            <div class="poster-fallback">{{ episode.title[:1]|upper }}</div>
+          {% endif %}
+        </div>
+
+        <div class="episode-info">
+          <span class="eyebrow">
+            EPISODE {{ episode.episode_number or loop.index }}
+          </span>
+          <h3>{{ episode.title }}</h3>
+          {% if episode.desc %}
+            <p>{{ episode.desc }}</p>
+          {% endif %}
+        </div>
+
+        <span class="episode-play">
+          {% if episode.id|string == movie.id|string %}
+            NOW PLAYING
+          {% else %}
+            ▶
+          {% endif %}
+        </span>
+      </a>
+      {% endfor %}
+    </div>
+  </div>
+  {% endfor %}
+</section>
+{% endif %}
+
 {% if movie.franchise_id or movie.rel or movie.related_ids %}
+  {% if not is_episode(movie) %}
   <a class="collection-pill" href="{{ url_for('collection', collection_id=movie.id) }}">
     ⌘ &nbsp; Explore related titles <span>→</span>
   </a>
+  {% endif %}
 {% endif %}
 
-{% if related %}
+{% if related and not is_episode(movie) %}
 <section class="library-section related-section">
   <div class="section-heading">
     <div>
